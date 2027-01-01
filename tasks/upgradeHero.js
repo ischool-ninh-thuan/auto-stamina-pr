@@ -82,7 +82,8 @@ async function runPriorityUpgradeHeroQueue({
     lineupCsv,
     ownedItems,
     ownedEquips,
-    collectedMap
+    collectedMap,
+    hireManager = null
 }) {
     const rawQueue = Array.isArray(account && account.upgrade_hero_queue) ? account.upgrade_hero_queue : [];
     const queue = rawQueue
@@ -235,6 +236,7 @@ async function runPriorityUpgradeHeroQueue({
                                 targetItemId: forgeId,
                                 needQty: missingFrag,
                                 minDrop: 1,
+                                hireManager,
                                 playerState,
                                 lineupCsv: activeLineupCsv,
                                 getLineupCsv: () => activeLineupCsv,
@@ -289,6 +291,7 @@ async function runPriorityUpgradeHeroQueue({
                             targetItemId: eqId,
                             needQty: 1,
                             minDrop: 1,
+                            hireManager,
                             playerState,
                             lineupCsv: activeLineupCsv,
                             getLineupCsv: () => activeLineupCsv,

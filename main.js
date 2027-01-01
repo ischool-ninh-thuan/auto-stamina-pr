@@ -11,6 +11,7 @@ const { parseSchoolOptions, runNinjaSchoolTask } = require("./tasks/ninjaSchool"
 const { fetchDailyWelfare, claimDailyWelfare, claimDailyMissions, claimDailyFreeSp, tryAutoClaimDailyFreeSp } = require("./tasks/dailyWelfare");
 const { AFK_CONFIG_PREFIX, normalizeAfkConfig, parseAfkSlotFromInput, runAfkDailyForAccount } = require("./tasks/afkDaily");
 const { NOEL_STATUS_PREFIX, parseNoelOptions, runNoelEventTask } = require("./tasks/noelEvent");
+const { createGuildHireManager } = require("./tasks/guildHire");
 
 function formatArenaStatsNote(arenaStats, modes = ["normal", "limited", "kage"]) {
     if (!arenaStats || !Array.isArray(modes) || modes.length === 0) return "";
@@ -649,6 +650,15 @@ async function runAccountSession(account, configs, sbCatalogMap, runOpts = {}) {
             return;
         }
 
+        // Khởi tạo 1 bộ quản lý thuê lính Guild dùng chung cho cả Tăng Bậc tướng lẫn Săn Mảnh
+        const sessionHireManager = await createGuildHireManager({
+            client,
+            account,
+            configs,
+            supabase,
+            playerState
+        });
+
         // Luồng ưu tiên Tăng Bậc Ninja trước khi săn mảnh mục tiêu / mảnh mặc định
         let upgradeNote = "";
         if (hasUpgradeQueue) {
@@ -662,7 +672,8 @@ async function runAccountSession(account, configs, sbCatalogMap, runOpts = {}) {
                 lineupCsv,
                 ownedItems,
                 ownedEquips,
-                collectedMap
+                collectedMap,
+                hireManager: sessionHireManager
             });
             playerState = upgOut.playerState || playerState;
             spAfter = upgOut.spAfter;
@@ -670,7 +681,6 @@ async function runAccountSession(account, configs, sbCatalogMap, runOpts = {}) {
             await refreshLatestHeros();
         }
 
-        let hireNote = "";
         if (playerState.sp >= MIN_SP_TO_CONTINUE) {
             const huntOut = await runHuntTargetsAndDefaults({
                 client,
@@ -683,12 +693,13 @@ async function runAccountSession(account, configs, sbCatalogMap, runOpts = {}) {
                 lineupCsv,
                 ownedItems,
                 ownedEquips,
-                collectedMap
+                collectedMap,
+                hireManager: sessionHireManager
             });
             playerState = huntOut.playerState || playerState;
             spAfter = huntOut.spAfter;
-            hireNote = huntOut.hireNote || "";
         }
+        const hireNote = sessionHireManager.getSummaryNote();
 
         await refreshLatestHeros();
         const endSync = await syncAccountSnapshot(client, account, configs, playerState, null, includeArenaStatsInSummary || autoClaimedFreeSp, null, null, getHerosSnap(), heros, getBattleData());

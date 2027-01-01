@@ -340,7 +340,8 @@ async function runHuntTargetsAndDefaults({
     lineupCsv,
     ownedItems,
     ownedEquips,
-    collectedMap
+    collectedMap,
+    hireManager: externalHireManager = null
 }) {
     const label = account.label || account.game_user || "Standalone";
     let stopAll = false;
@@ -392,7 +393,7 @@ async function runHuntTargetsAndDefaults({
     }
 
     computeActiveExpLineup("Bắt đầu săn mảnh");
-    const hireManager = await createGuildHireManager({
+    const hireManager = externalHireManager || await createGuildHireManager({
         client,
         account,
         configs,
